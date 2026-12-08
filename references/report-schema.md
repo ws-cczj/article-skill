@@ -12,7 +12,7 @@ Optional collection title: a field topic or “文献调研”. It may appear on
 
 ### Paper heading
 
-Use a concise, natural Chinese academic title drawing on the supplied writing examples: identify the study object and its central topic or supported finding. Descriptive titles about response, performance, mechanism, design or modeling are valid; “effect of X on Y” is acceptable when clear and accurate. Questions, contrasts, metaphors and subtitles are optional, not a default hook. Preserve scope and avoid forced phrasing or exaggeration. Follow the title guidance in [example-writing-patterns.md](example-writing-patterns.md). The editable Chinese summary title is mandatory. Place a real English crop of the SCI paper’s first-page journal/title/author/affiliation-and-address area beneath it, following figure-analysis.md. Do not typeset separate “原题目/作者/期刊” introduction lines. Retain the full bibliographic citation at the end.
+Use a concise, natural Chinese academic title drawing on the supplied writing examples: identify the study object and its central topic or supported finding. Descriptive titles about response, performance, mechanism, design or modeling are valid; “effect of X on Y” is acceptable when clear and accurate. Questions, contrasts, metaphors and subtitles are optional, not a default hook. Preserve scope and avoid forced phrasing or exaggeration. Follow the title guidance in [example-writing-patterns.md](example-writing-patterns.md). The editable Chinese summary title is mandatory. Place a real English crop of the SCI paper’s first-page continuous journal/title/author block, including affiliations only when adjacent beneath it, following figure-analysis.md. Do not typeset separate “原题目/作者/期刊” introduction lines. Retain the full bibliographic citation at the end.
 
 ### 一、研究背景
 
@@ -24,11 +24,11 @@ Default to two groups: keep ALL material/specimen preparation, processing and fa
 
 Number method subsections 1, 2, 3 independently, never 2.1, 2.2. Keep each category to a concise paragraph where practical, covering actual work and essential conditions without tutorial detail.
 
-The methods section must include at least one figure. When suitable source images exist, illustrate preparation/specimen treatment and characterization/testing/simulation separately, adjacent to each subsection. This is not an unconditional two-image quota: document a missing category internally and do not mislabel result plots as fabrication diagrams. Prefer preparation, specimen, apparatus or model illustrations, but absence of a dedicated methods diagram is NOT an exemption: select another source figure that best explains the study object, observation or test, and describe its actual content. Omit only when the source paper contains no figures at all; record that finding in methods_figure_absence_reason. Never invent or mislabel a figure.
+Use zero, one or several original figures in methods according to what helps explain the study. Place each selected figure next to the relevant method. When no suitable image exists, describe the method in prose. No absence reason is required.
 
 ### 三、主要结论
 
-Include at least five evidence-based findings, with no fixed count of six or upper limit. Follow the paper’s research progression and actual relationships between findings. Develop each finding in as many substantive paragraphs as needed. Select only useful supporting figures; include at least five distinct source figures in conclusions, excluding methods and title screenshots; do not count individual panels separately or duplicate images to meet the minimum. There is no per-finding quota. Do not invent findings or split sentences merely to meet the count.
+Choose the number of findings from the paper’s substantive results; there is no target count. Follow the paper’s research progression and actual relationships between findings. Develop each finding in as many substantive paragraphs as needed. Select only useful supporting figures; include at least five distinct source figures in conclusions, excluding methods and title screenshots; do not count individual panels separately or duplicate images to meet the minimum. There is no per-finding quota. Do not invent findings or split one finding across headings to pad the list.
 
 Restart result subsection numbering at 1, 2, 3, never 3.1, 3.2.
 
@@ -40,7 +40,9 @@ Order findings by their actual evidentiary relationships: observed changes, comp
 
 Integrate source-supported conditions into the relevant finding when they change its meaning; do not add a separate limitation item or reviewer commentary. This is a literature summary for research reading and communication. Keep source discrepancies, calculation audits and editorial doubts in review/memory; use the handling guidance in [content-self-review.md](content-self-review.md) when they affect accurate summarization.
 
-Number figures by their actual appearance in the summary, starting at 1 in methods and continuing through conclusions. Exclude the title-area screenshot. Store source numbering separately in source_figure, and update all prose references when order changes.
+A subsection may include an optional table after its paragraphs. Set table to a list of equal-length rows of text cells, with column headings and units in the first row. Use it when several groups need direct comparison.
+
+Number figures by their actual appearance in the summary, starting at 1 with the first figure in either methods or conclusions. Exclude the title-area screenshot. Store source numbering separately in source_figure, and update all prose references when order changes.
 
 In body prose, use full stops for independent complete judgments rather than chaining findings and explanations with semicolons. Retain semicolons where needed for complex parallel parameter groups or subfigure captions; never globally replace punctuation.
 

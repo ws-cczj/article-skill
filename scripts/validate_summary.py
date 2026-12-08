@@ -190,8 +190,6 @@ def validate_block(block: Block, minimum_figures: int, innovation_count: int = 3
     result_headings = [p for p in conclusion if heading_level(p) == 3]
     if not result_headings:
         errors.append('主要结论缺少三级结果小标题')
-    if len(result_headings) < 5:
-        errors.append(f'主要结论至少5项，检测到{len(result_headings)}项；按研究逻辑组织，不按图数或拆句凑条')
     for p in result_headings:
         if re.search(r'方法具有.*性质|方法(?:的)?(?:有效性|适用性|局限性)|方法边界', p.text):
             errors.append(f'方法评价不能独立充当主要结论：{p.text}')

@@ -339,6 +339,13 @@ def validate_content(root, data):
             if re.match(r'^\s*(?:\d+[.、]|[一二三四五]+、)',item['heading']):
                 raise ValueError('Supply headings without numbering; the builder numbers each section from 1')
             texts += [item['heading'],*item['paragraphs']]
+            if 'table' in item:
+                rows = item['table']
+                if (not isinstance(rows, list) or len(rows) < 2 or
+                        not all(isinstance(row, list) and row for row in rows) or
+                        any(len(row) != len(rows[0]) for row in rows)):
+                    raise ValueError('table must contain a header and equal-width data rows')
+                texts.extend(cell for row in rows for cell in row)
             for figure in item.get('figures',[]):
                 if (not isinstance(figure,dict) or not nonempty(figure.get('caption'))
                         or not nonempty(figure.get('image')) or type(figure.get('number')) is not int or figure['number']<1):
@@ -364,9 +371,6 @@ def validate_content(root, data):
                 if 'after_caption' in figure:
                     texts.append(figure['after_caption'])
                 texts.append(figure['caption']);images.append(figure['image'])
-    if not any(item.get('figures') for item in data['methods']):
-        if any(item.get('figures') for item in data['conclusions']) or not nonempty(data.get('methods_figure_absence_reason')):
-            raise ValueError('Methods need at least one figure; omission is allowed only when the source paper has no figures at all, recorded in methods_figure_absence_reason')
     if not all(nonempty(t) for t in texts):
         raise ValueError('All content paragraphs must be nonempty strings')
     for t in texts:
@@ -461,7 +465,7 @@ def build(root, content='draft/report.json'):
             p.add_run(text)  # Preserve bibliographic text and DOI verbatim.
         else:
             add_scientific_text(p, text)
-        p.paragraph_format.keep_with_next=False;p.paragraph_format.keep_together=False;p.paragraph_format.page_break_before=False
+        p.paragraph_format.keep_with_next=style in ('Heading 2','Heading 3');p.paragraph_format.keep_together=False;p.paragraph_format.page_break_before=False
         if style=='Normal':p.paragraph_format.first_line_indent=Cm(.74)
         return p
     def picture(relative,max_height):
@@ -490,6 +494,19 @@ def build(root, content='draft/report.json'):
             if item.get('page_break_before'):
                 p.paragraph_format.page_break_before=True
             for text in item['paragraphs']:paragraph(text)
+            if 'table' in item:
+                from scientific_text import add_scientific_text
+                rows = item['table']
+                table = doc.add_table(rows=len(rows), cols=len(rows[0]))
+                table.style = 'Table Grid'
+                for i, row in enumerate(rows):
+                    for cell, value in zip(table.rows[i].cells, row):
+                        para = cell.paragraphs[0]
+                        para.alignment = WD_ALIGN_PARAGRAPH.CENTER
+                        add_scientific_text(para, value)
+                        para.paragraph_format.keep_with_next = i < len(rows) - 1
+                        for run in para.runs:
+                            run.bold = i == 0
             figures(item.get('figures',[]))
     p=paragraph('四、创新点','Heading 2')
     if data.get('innovations_page_break_before'):

@@ -54,9 +54,10 @@ class Network:
         self.mode = 'direct' if direct else ('explicit_proxy' if proxy else 'environment_or_system')
         self.opener = urllib.request.build_opener(urllib.request.ProxyHandler(proxies))
         self.timeout = timeout
+        self.url_prefix = ''
 
     def read(self, url):
-        req = urllib.request.Request(url, headers={
+        req = urllib.request.Request(self.url_prefix + url, headers={
             'User-Agent': 'article-skill-update-check', 'Accept': 'application/vnd.github+json'})
         for attempt in range(2):
             try:
@@ -186,13 +187,29 @@ def compare_tree(skill, tree):
     return changed, sorted(extra)
 
 
-def check(skill):
+def check(skill, proxy_prefix=None):
     skill = Path(skill).resolve()
     if not (skill / 'SKILL.md').is_file():
         raise ValueError('Pass the actual installed skill directory containing SKILL.md')
-    branch, remote_sha = remote_head()
+    network = transport()
+    original_prefix = network.url_prefix
+    try:
+        for prefix in ('', proxy_prefix) if proxy_prefix else ('',):
+            network.url_prefix = prefix
+            try:
+                branch, remote_sha = remote_head()
+                tree = api('/git/trees/' + remote_sha + '?recursive=1')
+                break
+            except (urllib.error.URLError, TimeoutError, ConnectionError, json.JSONDecodeError) as exc:
+                if prefix == proxy_prefix or not proxy_prefix:
+                    result = failure(exc)
+                    result.update(status='offline_local', skill_dir=str(skill),
+                                  proxy_prefix_attempted=bool(prefix))
+                    return result
+    finally:
+        network.url_prefix = original_prefix
     result = dict(skill_dir=str(skill), remote=REMOTE, branch=branch, remote_sha=remote_sha)
-    changed, extra = compare_tree(skill, api('/git/trees/' + remote_sha + '?recursive=1'))
+    changed, extra = compare_tree(skill, tree)
     result.update(changed_files=changed, extra_files=extra)
     result['status'] = 'content_equal' if not changed and not extra else 'different_unversioned'
     return result
@@ -206,6 +223,8 @@ def main():
     group = parser.add_mutually_exclusive_group()
     group.add_argument('--proxy', help='HTTP/mixed proxy endpoint, e.g. http://127.0.0.1:<port>')
     group.add_argument('--direct', action='store_true', help='Explicitly bypass proxy for this invocation')
+    parser.add_argument('--github-proxy-prefix', default=os.environ.get('ARTICLE_SKILL_GITHUB_PROXY_PREFIX'),
+                        help='Trusted HTTPS GitHub URL prefix for fallback access')
     parser.add_argument('--download-sha', help='Download and verify this already checked commit, without installing')
     parser.add_argument('--output', help='New ZIP path; existing files are never overwritten')
     args = parser.parse_args()
@@ -213,7 +232,17 @@ def main():
         NETWORK = Network(args.proxy, args.direct)
         if bool(args.download_sha) != bool(args.output):
             raise ValueError('--download-sha and --output must be used together')
-        result = download_snapshot(args.download_sha, args.output) if args.download_sha else check(args.skill_dir)
+        prefix = args.github_proxy_prefix
+        if prefix:
+            parts = urllib.parse.urlsplit(prefix)
+            if parts.scheme != 'https' or not parts.hostname or parts.username or parts.password or parts.query or parts.fragment:
+                raise ValueError('Use a trusted HTTPS proxy prefix without credentials, query or fragment')
+            prefix = prefix.rstrip('/') + '/'
+        if args.download_sha:
+            NETWORK.url_prefix = prefix or ''
+            result = download_snapshot(args.download_sha, args.output)
+        else:
+            result = check(args.skill_dir, prefix)
         result['network_mode'] = NETWORK.mode
         print(json.dumps(result, ensure_ascii=False, indent=2))
     except Exception as exc:

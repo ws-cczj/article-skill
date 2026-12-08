@@ -39,11 +39,11 @@ class ValidatorTests(unittest.TestCase):
                 b.paragraphs.insert(4, Paragraph('额外背景。'))
             self.assertTrue(any('研究背景必须为3' in e for e in validate_block(b, 0)[0]))
 
-    def test_at_least_five_findings_not_six_or_figure_quota(self):
+    def test_finding_count_varies_independently_of_figures(self):
         b=fixture()
         self.assertEqual(validate_block(b,0)[0],[])
         del b.paragraphs[14:16]
-        self.assertTrue(any('至少5项' in x for x in validate_block(b,0)[0]))
+        self.assertEqual(validate_block(b,0)[0],[])
         b=fixture()
         b.paragraphs[14:14]=[Paragraph(f'{n}. 更多发现','Heading 3') for n in (6,7)]
         self.assertEqual(validate_block(b,0)[0],[])

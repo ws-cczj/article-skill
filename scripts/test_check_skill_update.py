@@ -104,6 +104,26 @@ class UpdateTests(unittest.TestCase):
             self.assertEqual(update.check(self.skill)['status'], 'content_equal')
             self.assertEqual(api.call_count, 1)
 
+    def test_failed_check_uses_configured_prefix_then_continues_offline(self):
+        net = update.Network(direct=True)
+        error = urllib.error.HTTPError('https://api.github.com', 403, 'forbidden', {}, None)
+        for prefix in (None, 'https://proxy.example/'):
+            with self.subTest(prefix=prefix), patch.object(update, 'NETWORK', net), patch.object(
+                    net.opener, 'open', side_effect=error) as request:
+                result = update.check(self.skill, prefix)
+                self.assertEqual(result['status'], 'offline_local')
+                self.assertEqual(result['error_code'], 'http_403')
+                origin = 'https://api.github.com/repos/' + update.REPO
+                urls = [call.args[0].full_url for call in request.call_args_list]
+                self.assertEqual(urls, [origin, prefix + origin] if prefix else [origin])
+                self.assertEqual(net.url_prefix, '')
+
+    def test_proxy_recovery_finishes_normal_comparison(self):
+        error = urllib.error.HTTPError('', 403, 'forbidden', {}, None)
+        with patch.object(update, 'api', side_effect=[
+                error, {'default_branch': 'master'}, {'sha': 'a' * 40}, self.tree]):
+            self.assertEqual(update.check(self.skill, 'https://proxy.example/')['status'], 'content_equal')
+
     def test_missing_file_and_extra_rule_are_detected(self):
         (self.skill/'SKILL.md').write_text('changed')
         (self.skill/'old-rule.md').write_text('old')

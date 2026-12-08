@@ -223,12 +223,23 @@ class ArtifactTests(unittest.TestCase):
         self.assertNotEqual(a,b);self.assertEqual(a.read_bytes(),original)
         self.assertTrue(a.is_relative_to(self.root/'final'))
 
-    def test_method_figure_or_source_absence_required(self):
-        self.data['methods'][0]['figures']=[]
-        self.data['conclusions'][0]['figures'][0]['number']=1
-        self.data['methods_figure_absence_reason']='No dedicated method diagram; other source figures exist.'
-        save_json(self.root/'draft/report.json',self.data)
-        with self.assertRaisesRegex(ValueError,'Methods need'):build(self.root)
+    def test_methods_can_omit_figures_when_results_have_images(self):
+        del self.data['methods'][0]['figures']
+        del self.data['methods_figure_absence_reason']
+        self.data['conclusions'][0]['figures'][0]['number'] = 1
+        save_json(self.root/'draft/report.json', self.data)
+        doc = Document(build(self.root))
+        self.assertEqual([p.text for p in doc.paragraphs if p.style.name == 'Caption'],
+                         ['图1 合成图注'])
+
+    def test_multiple_methods_figures_precede_conclusion_figures(self):
+        figures = self.data['methods'][0]['figures']
+        figures.append(dict(figures[0], number=2, caption='另一方法图'))
+        self.data['conclusions'][0]['figures'][0]['number'] = 3
+        save_json(self.root/'draft/report.json', self.data)
+        doc = Document(build(self.root))
+        self.assertEqual([p.text for p in doc.paragraphs if p.style.name == 'Caption'],
+                         ['图1 合成方法图', '图2 另一方法图', '图3 合成图注'])
 
     def test_truly_figureless_source_can_omit_methods_image(self):
         self.data['methods'][0]['figures']=[]

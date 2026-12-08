@@ -30,6 +30,8 @@ def prose(data):
                 lines += [f'### {n}. {item["heading"]}', '']
                 for paragraph in item.get('paragraphs', []):
                     lines += [paragraph, '']
+                for row in item.get('table', []):
+                    lines.append(' | '.join(row))
                 for figure in item.get('figures', []):
                     lines += [f'图{figure["number"]} {figure["caption"]}', '']
                     if 'after_caption' in figure:

@@ -6,7 +6,7 @@
 |---|---|---|
 | 阅读后 | 原文关键段落已读清；分组、条件、发现及解释可定位；主线回答研究问题 | reading-synthesis.md；memory/synthesis.md |
 | 完整文字稿后、首次构建前 | 每节围绕认识展开；关键数值、比较范围和因果强度成立；创新有增量依据；图注含义正确 | content-self-review.md；content-claims.json记录逐项核查，content-review.md记录整稿判断与修订 |
-| 裁片入稿前 | 首页含完整作者单位地址且不含关键词/摘要；结果图四边、标签、图例完整，无原始图注或旁栏正文 | figure-analysis.md；工具生成的裁片核查记录，错误登记reject-crop |
+| 裁片入稿前 | 题名区保留完整作者行及紧邻单位，不另附页脚地址，不含关键词/摘要；结果图四边、标签、图例完整，无原始图注或旁栏正文 | figure-analysis.md；工具生成的裁片核查记录，错误登记reject-crop |
 | Word生成后 | 实际文字、符号和图片未被转换改变；结构、样式、可读性及图注邻接正确 | output-formats.md；结构检查及渲染结果。正常留白不返工 |
 | 交付前 | 已发现的问题已修正并回核；记录和依赖匹配当前成稿 | memory-workflow.md；check --artifact与last-delivery.json |
 

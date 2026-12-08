@@ -13,6 +13,8 @@ def fields(data):
             result[f'{section}.{i}.heading'] = item['heading']
             for j, text in enumerate(item.get('paragraphs', [])):
                 result[f'{section}.{i}.paragraphs.{j}'] = text
+            for j, row in enumerate(item.get('table', [])):
+                result[f'{section}.{i}.table.{j}'] = ' | '.join(row)
             for j, figure in enumerate(item.get('figures', [])):
                 result[f'{section}.{i}.figures.{j}.caption'] = figure['caption']
                 if 'after_caption' in figure:
