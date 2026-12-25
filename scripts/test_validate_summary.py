@@ -109,6 +109,14 @@ class ValidatorTests(unittest.TestCase):
         b=fixture();b.paragraphs[10].text='1. 方法具有半定量性质'
         self.assertTrue(any('方法评价' in x for x in validate_block(b,1)[0]))
 
+    def test_review_method_meta_narration_is_flagged(self):
+        b = fixture()
+        method = next(p for p in b.paragraphs if p.text == '测试材料。')
+        method.text = '本文属于Perspective文章，不创建或分析新的实验数据，而是围绕相关研究组织既有证据。'
+        self.assertTrue(any('研究方法含过程性元叙述' in x for x in validate_block(b, 1)[0]))
+        method.text = '研究对象可按结构配置和材料参数分类，D–E回线用于比较极化响应。'
+        self.assertFalse(any('研究方法含过程性元叙述' in x for x in validate_block(b, 1)[0]))
+
     def test_multiple_papers_keep_figures_separate(self):
         p=fixture().paragraphs+copy.deepcopy(fixture().paragraphs)
         blocks=detect_blocks(p);self.assertEqual(len(blocks),2)

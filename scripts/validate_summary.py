@@ -23,6 +23,18 @@ def indirect_narration(text: str) -> bool:
         text))
 
 
+def method_meta_narration(text: str) -> bool:
+    """Reject process narration in methods, especially for review/perspective papers."""
+    patterns = (
+        r'本文\s*(?:属于|是|为)\s*(?:一篇)?(?:Perspective|perspective|综述|论文|文章)',
+        r'本文\s*(?:不|未)\s*(?:创建|产生|分析|开展|进行).{0,24}(?:实验|数据)',
+        r'本文\s*(?:围绕|依托|根据).{0,24}(?:组织|梳理|归纳|比较|回顾).{0,24}(?:证据|研究|文献)',
+        r'(?:原文|文中)\s*(?:引用的|还通过|通过).{0,24}(?:实验|数据|证据|计算|样例|估算)',
+        r'文中\s*(?:还)?\s*通过.{0,24}(?:计算|样例|参数|估算)',
+    )
+    return any(re.search(pattern, text, re.I) for pattern in patterns)
+
+
 def reject_summary_tables(data):
     for section in ('methods', 'conclusions'):
         for item in data.get(section, []):
@@ -168,6 +180,9 @@ def validate_block(block: Block, minimum_figures: int, innovation_count: int = 3
         errors.append('成稿不使用表格，请把比较写入正文')
     if any(indirect_narration(p.text) for p in block.paragraphs if not heading_level(p)):
         errors.append('正文含第三人称转述，请直接写明研究对象、方法或发现')
+    methods = [p for p in section_paragraphs(block, 'methods') if p.text and heading_level(p) is None]
+    if any(method_meta_narration(p.text) for p in methods):
+        errors.append('研究方法含过程性元叙述，请直接说明对象、方法、指标和证据用途')
     title = next((p for p in block.paragraphs if p.text.strip()), None)
     if title is None or heading_level(title) != 1 or section_key(title):
         errors.append('每篇论文题目须为 Heading 1 或 Markdown # 标题')
