@@ -8,7 +8,7 @@ prepare导出阅读稿并首次生成review/content-claims.json。再次prepare�
 
 - source：当前论文可定位的页码、图表或段落。
 - evidence：源文实际事实或短摘录，写清样品、条件及物理量定义；图像证据可写具体观察。
-- judgment：原句与证据的关系、范围、推断强度及修订结果，不只写“通过”。
+- judgment：原句与证据的关系、范围、推断强度及修订结果，不只写“通过”。题目行还应简述[选题取舍](content-self-review.md#中文题目)，沿用此字段。
 - status：pending待查；verified实际核实；qualified原文结论所需的条件或推测性质已准确保留在正文（不是要求写审稿意见）。未核实的肯定断言不能用qualified放行。
 - 创新行另填prior_work、increment、value，分别说明已有工作、实际增量和具体意义。
 - 含数字及倍/%的行填 numeric_check，按成稿数值的来源分类。直接引用论文报告的数值（包括作者给出的倍数、百分比、增减幅）记为 reported，basis 写明来源和比较基准，无需算式。总结者自行计算的数值记为 calculated，二者并存记为 mixed，calculations 只填写总结者自行计算的部分。

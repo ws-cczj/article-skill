@@ -30,6 +30,14 @@ def fixture():
     return block
 
 class ValidatorTests(unittest.TestCase):
+    def test_rejects_alternative_section_headings(self):
+        for correct, wrong in [('二、研究方法', '二、综述思路与评价方法'),
+                               ('四、创新点', '四、综述贡献与研究展望'),
+                               ('四、创新点', '四、综述贡献')]:
+            b = fixture()
+            next(p for p in b.paragraphs if p.text == correct).text = wrong
+            self.assertTrue(any('五个章节' in e for e in validate_block(b, 1)[0]))
+
     def test_background_requires_three_paragraphs(self):
         for count in (2, 4):
             b = fixture()
@@ -123,6 +131,10 @@ class ValidatorTests(unittest.TestCase):
             out=path/'test.docx';doc.save(out)
             result=read_paragraphs(out)
             self.assertEqual(sum(p.images for p in result),4)
+            self.assertEqual(sum(p.in_table for p in result), 1)
+            b = fixture()
+            b.paragraphs.insert(13, result[-1])
+            self.assertTrue(any('表格' in e for e in validate_block(b, 1)[0]))
             self.assertEqual(sum(p.missing_images for p in result),0)
 
     def test_markdown_missing_image_fails(self):

@@ -67,6 +67,26 @@ class ContentReviewTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, '至少5张'):
             check_conclusion_figures(self.root, self.data)
 
+    def test_split_panels_count_once_across_sections(self):
+        from content_review import check_conclusion_figures
+        figures = []
+        for i, source in enumerate(['Fig. 2', 'Fig. 3', 'Fig. 4', 'Fig. 5a–d',
+                                    'Figure 5e–h', 'Supplementary Fig. 3']):
+            name = f'source/crop{i}.png'
+            (self.root / name).write_bytes(f'crop {i}'.encode())
+            figures.append(dict(image=name, source_figure=source))
+        self.data['conclusions'] = [{'figures': figures[:4]}, {'figures': figures[4:5]}]
+        with self.assertRaisesRegex(ValueError, '至少5张'):
+            check_conclusion_figures(self.root, self.data)
+        figures[3]['source_figure'] = figures[4]['source_figure'] = 'Fig. 5'
+        with self.assertRaisesRegex(ValueError, '至少5张'):
+            check_conclusion_figures(self.root, self.data)
+        self.data['conclusions'][1]['figures'].append(figures[5])
+        check_conclusion_figures(self.root, self.data)
+        figures[5]['image'] = figures[0]['image']
+        with self.assertRaisesRegex(ValueError, '至少5张'):
+            check_conclusion_figures(self.root, self.data)
+
     def test_changed_dependencies_block_build(self):
         for name in ('draft/report.json', 'source/paper.pdf', self.notes, 'review/content-draft.md', 'review/content-claims.json'):
             with self.subTest(name=name):

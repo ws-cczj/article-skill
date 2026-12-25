@@ -5,10 +5,12 @@ This verifies provenance, not scientific correctness. The agent performs the rev
 from __future__ import annotations
 import argparse
 from pathlib import Path
+import re
 import sys
 
 from paper_artifacts import inside, digest, read_json, save_json, citation_paragraphs
 from review_claims import seed, validate
+from validate_summary import reject_summary_tables
 
 CLAIMS = 'review/content-claims.json'
 
@@ -19,6 +21,7 @@ def snapshot(root, content):
 
 
 def prose(data):
+    reject_summary_tables(data)
     lines = ['# ' + data['title_zh'], '']
     for heading, key in [('研究背景', 'background'), ('研究方法', 'methods'),
                          ('主要结论', 'conclusions'), ('创新点', 'innovations')]:
@@ -30,8 +33,6 @@ def prose(data):
                 lines += [f'### {n}. {item["heading"]}', '']
                 for paragraph in item.get('paragraphs', []):
                     lines += [paragraph, '']
-                for row in item.get('table', []):
-                    lines.append(' | '.join(row))
                 for figure in item.get('figures', []):
                     lines += [f'图{figure["number"]} {figure["caption"]}', '']
                     if 'after_caption' in figure:
@@ -97,11 +98,32 @@ def reviewed_build(root, content='draft/report.json'):
     return build(root, content)
 
 
+def source_figure_key(value):
+    """Group crops by parent figure, including older labels such as Fig. 5a–d."""
+    label = str(value or '').strip().casefold()
+    match = re.fullmatch(
+        r'(?:(supplementary|supp\.?|补充)\s*)?(?:fig(?:ure)?\.?|图)?\s*'
+        r'(s?)\s*(\d+)(?:\s*\(?[a-z]\)?(?:\s*[-–—]\s*\(?[a-z]\)?)?)?'
+        r'(?:,\s*p\.\s*\d+)?', label)
+    if not match:
+        return label
+    supplement, prefix, number = match.groups()
+    return ('s' if supplement or prefix else '') + number
+
+
 def check_conclusion_figures(root, data):
-    figures = [f for item in data.get('conclusions', []) for f in item.get('figures', [])]
-    unique = {digest(inside(root, f['image'])) for f in figures}
+    # Deduplicate identical files even if they are given different source labels.
+    # Legacy reports without source numbers retain the file-based check.
+    by_image = {}
+    for item in data.get('conclusions', []):
+        for figure in item.get('figures', []):
+            checksum = digest(inside(root, figure['image']))
+            source = source_figure_key(figure.get('source_figure'))
+            if not by_image.get(checksum):
+                by_image[checksum] = source
+    unique = {source or checksum for checksum, source in by_image.items()}
     if len(unique) < 5:
-        raise ValueError('主要结论至少5张不同图片，方法图、题名截图及重复图片不计；原文少图须说明并由用户确认例外')
+        raise ValueError('主要结论至少5张不同原文图，同一原图的裁片合计一张，方法图、题名截图及重复图片不计；原文少图须说明并由用户确认例外')
 
 
 def main():

@@ -307,7 +307,7 @@ def validate_citation(data):
 
 
 def validate_content(root, data):
-    from validate_summary import parenthetical_figure_reference, bare_panel_descriptions
+    from validate_summary import parenthetical_figure_reference, bare_panel_descriptions, indirect_narration, reject_summary_tables
     def nonempty(value): return isinstance(value,str) and bool(value.strip())
     if not isinstance(data,dict):
         raise ValueError('Report must be a JSON object')
@@ -323,6 +323,7 @@ def validate_content(root, data):
     if len(data.get('innovations',[])) != 3 or not nonempty(data.get('citation')):
         raise ValueError('Three innovations and a citation are required')
     validate_citation(data)
+    reject_summary_tables(data)
     texts=[data['title_zh'],*data['background'],*data['innovations']]
     images=list(data['identity_images'])
     next_figure=1
@@ -339,19 +340,15 @@ def validate_content(root, data):
             if re.match(r'^\s*(?:\d+[.、]|[一二三四五]+、)',item['heading']):
                 raise ValueError('Supply headings without numbering; the builder numbers each section from 1')
             texts += [item['heading'],*item['paragraphs']]
-            if 'table' in item:
-                rows = item['table']
-                if (not isinstance(rows, list) or len(rows) < 2 or
-                        not all(isinstance(row, list) and row for row in rows) or
-                        any(len(row) != len(rows[0]) for row in rows)):
-                    raise ValueError('table must contain a header and equal-width data rows')
-                texts.extend(cell for row in rows for cell in row)
             for figure in item.get('figures',[]):
                 if (not isinstance(figure,dict) or not nonempty(figure.get('caption'))
                         or not nonempty(figure.get('image')) or type(figure.get('number')) is not int or figure['number']<1):
                     raise ValueError('Each figure needs a positive number, image and Chinese caption')
                 if figure['number'] != next_figure:
                     raise ValueError(f'Figures must follow report appearance order, expected {next_figure}; store original PDF numbering in source_figure only')
+                height = figure.get('max_height_cm', 17)
+                if type(height) not in (float, int) or not 0 < height <= 17:
+                    raise ValueError('max_height_cm must be a positive number up to 17')
                 next_figure+=1
                 if bare_panel_descriptions(figure['caption']):
                     raise ValueError('Panel descriptions cannot be empty or only sample codes; explain the actual panel content')
@@ -376,7 +373,7 @@ def validate_content(root, data):
     for t in texts:
         if parenthetical_figure_reference(t):
             raise ValueError('Parenthetical figure reference: use natural prose such as 如图X所示 or omit the reference')
-        if re.search(r'原文\s*(?:Fig(?:ure)?\.?|图)|作者(?:在|采用|利用|认为|构建)|本文(?:提出|研究)|该研究表明',t,re.I):
+        if indirect_narration(t) or re.search(r'原文\s*(?:Fig(?:ure)?\.?|图)',t,re.I):
             raise ValueError('Rewrite indirect narration or source-caption prefixes before building')
     for name in images:
         path=inside(root,name)
@@ -468,19 +465,21 @@ def build(root, content='draft/report.json'):
         p.paragraph_format.keep_with_next=style in ('Heading 2','Heading 3');p.paragraph_format.keep_together=False;p.paragraph_format.page_break_before=False
         if style=='Normal':p.paragraph_format.first_line_indent=Cm(.74)
         return p
-    def picture(relative,max_height):
+    def picture(relative,max_height,with_caption=False):
         path=inside(root,relative)
         with Image.open(path) as im: w,h=im.size
         width=min(16.6,max_height*w/h)
         p=doc.add_paragraph();p.alignment=WD_ALIGN_PARAGRAPH.CENTER
+        p.paragraph_format.keep_with_next=with_caption
         p.add_run().add_picture(str(path),width=Cm(width))
     figure_number=0
     def figures(items):
         nonlocal figure_number
         for f in items:
             figure_number+=1
-            picture(f['image'],17)
-            paragraph(f'图{figure_number} {f["caption"]}','Caption')
+            picture(f['image'],f.get('max_height_cm',17),with_caption=True)
+            caption=paragraph(f'图{figure_number} {f["caption"]}','Caption')
+            caption.paragraph_format.keep_together=True
             if 'after_caption' in f:
                 paragraph(f['after_caption'])
     paragraph(data['title_zh'],'Heading 1')
@@ -494,19 +493,6 @@ def build(root, content='draft/report.json'):
             if item.get('page_break_before'):
                 p.paragraph_format.page_break_before=True
             for text in item['paragraphs']:paragraph(text)
-            if 'table' in item:
-                from scientific_text import add_scientific_text
-                rows = item['table']
-                table = doc.add_table(rows=len(rows), cols=len(rows[0]))
-                table.style = 'Table Grid'
-                for i, row in enumerate(rows):
-                    for cell, value in zip(table.rows[i].cells, row):
-                        para = cell.paragraphs[0]
-                        para.alignment = WD_ALIGN_PARAGRAPH.CENTER
-                        add_scientific_text(para, value)
-                        para.paragraph_format.keep_with_next = i < len(rows) - 1
-                        for run in para.runs:
-                            run.bold = i == 0
             figures(item.get('figures',[]))
     p=paragraph('四、创新点','Heading 2')
     if data.get('innovations_page_break_before'):

@@ -11,6 +11,62 @@ from paper_artifacts import (initialize, crop, build, inside, save_json, read_js
 
 
 class ArtifactTests(unittest.TestCase):
+    def test_all_papers_keep_the_five_headings_and_author_voice(self):
+        from content_review import prose
+        from validate_summary import detect_blocks, read_paragraphs, validate_block
+        # Even legacy review drafts must use the fixed manuscript structure.
+        for options in [{}, {'paper_type': 'review'}, {'paper_type': 'review', 'review_has_outlook': False}]:
+            with self.subTest(options=options):
+                data = dict(self.data, **options)
+                data['background'] = ['背景一。', '背景二。', '本文研究界面传力。本研究比较两类接枝材料。']
+                data['methods'][0]['paragraphs'] = ['本文提出两种材料的比较方法。']
+                save_json(self.root/'draft/report.json', data)
+                headings = ['研究背景', '研究方法', '主要结论', '创新点', '引用格式']
+                self.assertEqual([line[3:] for line in prose(data).splitlines() if line.startswith('## ')], headings)
+                path = build(self.root)
+                doc = Document(path)
+                self.assertEqual(len(doc.tables), 0)
+                self.assertEqual([p.text for p in doc.paragraphs if p.style.name == 'Heading 2'],
+                                 [n + '、' + h for n, h in zip('一二三四五', headings)])
+                block, = detect_blocks(read_paragraphs(path))
+                self.assertEqual(validate_block(block, 1)[0], [])
+
+    def test_table_rejected_before_export_and_build(self):
+        from content_review import prose
+        for key in ['conclusions', 'methods']:
+            with self.subTest(key=key):
+                self.data[key][0]['table'] = [['组别','强度'],['对照','1']]
+                save_json(self.root/'draft/report.json', self.data)
+                with self.assertRaisesRegex(ValueError, '表格'):
+                    prose(self.data)
+                with self.assertRaisesRegex(ValueError, '表格'):
+                    build(self.root)
+                del self.data[key][0]['table']
+
+    def test_rejects_third_person_narration(self):
+        for text in ['这篇综述比较两类材料。', '综述把材料分为两类。', '综述提出新的方向。']:
+            self.data['background'][2] = text
+            save_json(self.root/'draft/report.json', self.data)
+            with self.subTest(text=text), self.assertRaisesRegex(ValueError, 'indirect'):
+                build(self.root)
+
+    def test_figure_height_and_caption_pagination(self):
+        from docx.shared import Cm
+        figure = self.data['conclusions'][0]['figures'][0]
+        figure['max_height_cm'] = 5.5
+        save_json(self.root/'draft/report.json', self.data)
+        doc = Document(build(self.root))
+        self.assertAlmostEqual(doc.inline_shapes[-1].height, Cm(5.5), delta=2)
+        paragraphs = doc.paragraphs
+        pos = next(i for i,p in enumerate(paragraphs) if p.text == '图2 合成图注')
+        self.assertTrue(paragraphs[pos-1].paragraph_format.keep_with_next)
+        self.assertTrue(paragraphs[pos].paragraph_format.keep_together)
+        for height in [0, -1, 18, True, '10', float('nan')]:
+            figure['max_height_cm'] = height
+            save_json(self.root/'draft/report.json', self.data)
+            with self.subTest(height=height), self.assertRaisesRegex(ValueError, 'max_height_cm'):
+                build(self.root)
+
     def test_final_name_uses_title_and_preserves_versions(self):
         self.data['title_zh'] = '复合材料的损伤与性能'
         save_json(self.root/'draft/report.json', self.data)

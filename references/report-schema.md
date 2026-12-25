@@ -1,6 +1,6 @@
 # Report schema
 
-Write every section in a direct, content-focused voice: state procedures, observations and relationships without “作者……”, “本文提出……” or “该研究表明……”. Preserve uncertainty and source-supported scope. Captions describe the image directly, without “原文 Fig. X：” source prefixes. Each labeled panel needs its own explanation in original order.
+Write from the paper’s perspective. Lead with the subject, method or finding. Use “本文” or “本研究” only when it helps clarify purpose or attribution. Avoid third-person narration such as “这篇综述” or “作者指出”. Preserve uncertainty and source-supported scope. Captions describe the image directly, without “原文 Fig. X：” source prefixes. Each labeled panel needs its own explanation in original order.
 
 Use this schema once for every target paper. When several PDFs are supplied, use separate newly created per-paper workspaces and reports. Only compile them if explicitly requested.
 
@@ -16,7 +16,9 @@ Use a concise, natural Chinese academic title drawing on the supplied writing ex
 
 ### 一、研究背景
 
-Use exactly three connected body paragraphs: (1) the research/application problem and its context; (2) existing work and the unresolved gap; (3) why the remaining problem matters and the study’s conceptual entry point. Use declarative prose rather than questions, an experimental plan, or a list of samples, instruments and analysis steps; put those details in methods. Ground all three in the source paper. Paragraph 2 must address the specific bottleneck raised in paragraph 1, and paragraph 3 must explain the research entry point that responds to paragraph 2’s gap. Do not invent gaps or present this paper’s new findings as established background. Maintain natural transitions, and do not add subheadings or mechanically split sentences to meet the count. Do not invent gaps or pad the background.
+Use exactly three connected body paragraphs: (1) the research/application problem and its context; (2) existing work and the unresolved gap; (3) how those findings lead to the paper’s focus, what the study actually compared or analyzed, and why that work matters. Use declarative prose rather than questions, an experimental plan, or a list of samples, instruments and analysis steps; put those details in methods. Ground all three in the source paper. Paragraph 2 must address the specific bottleneck raised in paragraph 1, and paragraph 3 must explain the research entry point that responds to paragraph 2’s gap. Do not invent gaps or present this paper’s new findings as established background. Maintain natural transitions, and do not add subheadings or mechanically split sentences to meet the count. Do not invent gaps or pad the background.
+
+All papers use the same five numbered headings, including reviews. Follow [综述论文](reading-synthesis.md#综述论文) to distinguish the paper’s synthesis from experiments reported in cited studies. Retain the three evidence-based innovation paragraphs below. Never substitute future plans for innovations.
 
 ### 二、研究方法
 
@@ -40,7 +42,7 @@ Order findings by their actual evidentiary relationships: observed changes, comp
 
 Integrate source-supported conditions into the relevant finding when they change its meaning; do not add a separate limitation item or reviewer commentary. This is a literature summary for research reading and communication. Keep source discrepancies, calculation audits and editorial doubts in review/memory; use the handling guidance in [content-self-review.md](content-self-review.md) when they affect accurate summarization.
 
-A subsection may include an optional table after its paragraphs. Set table to a list of equal-length rows of text cells, with column headings and units in the first row. Use it when several groups need direct comparison.
+Write comparisons as connected prose with the relevant conditions, baselines and outcomes. Do not add tables, table screenshots or a table field to the report.
 
 Number figures by their actual appearance in the summary, starting at 1 with the first figure in either methods or conclusions. Exclude the title-area screenshot. Store source numbering separately in source_figure, and update all prose references when order changes.
 

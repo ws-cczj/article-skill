@@ -9,10 +9,25 @@ from pathlib import Path
 SECTION_NAMES = {
     'background': ('研究背景',),
     'methods': ('研究方法',),
-    'conclusions': ('主要结论', '研究结论', '关键图文解析', '主要结论与关键图文解析', '结论'),
+    'conclusions': ('主要结论',),
     'innovations': ('创新点',),
-    'citation': ('引用格式', '参考文献'),
+    'citation': ('引用格式',),
 }
+
+
+def indirect_narration(text: str) -> bool:
+    """Catch self-reference in the third person without blocking 本文研究 or 本文提出."""
+    return bool(re.search(
+        r'(?:这篇|该篇|本篇|该|这项)(?:综述|论文)|本综述|该研究表明|作者(?:在|采用|利用|认为|构建)'
+        r'|(?:^|[。！？\n])\s*综述(?:还|把|将|中|从|通过|提出|指出|认为|总结|比较|分析|介绍|归纳|采用|梳理)',
+        text))
+
+
+def reject_summary_tables(data):
+    for section in ('methods', 'conclusions'):
+        for item in data.get(section, []):
+            if isinstance(item, dict) and 'table' in item:
+                raise ValueError('成稿不使用表格，请将原表中的关键比较写成连续正文后移除 table 字段')
 
 
 def parenthetical_figure_reference(text: str) -> bool:
@@ -31,6 +46,7 @@ class Paragraph:
     style: str = ''
     images: int = 0
     missing_images: int = 0
+    in_table: bool = False
 
 @dataclass
 class Block:
@@ -95,7 +111,8 @@ def read_paragraphs(path: Path) -> list[Paragraph]:
                     missing += 1
                 elif not rel.target_part.blob:
                     missing += 1
-            paragraphs.append(Paragraph(p.text.strip(), p.style.name, len(objects), missing))
+            paragraphs.append(Paragraph(p.text.strip(), p.style.name, len(objects), missing,
+                                        bool(node.xpath('ancestor::w:tbl'))))
         return paragraphs
     if path.suffix.lower() not in ('.md', '.txt'):
         raise ValueError('仅支持 DOCX、Markdown 或纯文本；PDF请检查生成它的DOCX')
@@ -147,6 +164,10 @@ def validate_block(block: Block, minimum_figures: int, innovation_count: int = 3
     sections = [section_key(p) for p in block.paragraphs if section_key(p)]
     if sections != list(SECTION_NAMES):
         errors.append('五个章节必须各出现一次且顺序正确：研究背景、研究方法、主要结论、创新点、引用格式')
+    if any(p.in_table for p in block.paragraphs):
+        errors.append('成稿不使用表格，请把比较写入正文')
+    if any(indirect_narration(p.text) for p in block.paragraphs if not heading_level(p)):
+        errors.append('正文含第三人称转述，请直接写明研究对象、方法或发现')
     title = next((p for p in block.paragraphs if p.text.strip()), None)
     if title is None or heading_level(title) != 1 or section_key(title):
         errors.append('每篇论文题目须为 Heading 1 或 Markdown # 标题')
